@@ -1,3 +1,5 @@
+/** @OnlyCurrentDoc */
+
 /**
  * Saves claims from enteryourflowstate.app/stickers to this Google Sheet and
  * enforces the per-sticker limit and one claim per email.
@@ -140,9 +142,8 @@ function parseClaim(body) {
 
   if (!first) throw new Error("Missing first name");
   if (!EMAIL_RE.test(email)) throw new Error("Invalid email");
-  // Friend email is optional: it's blank when someone shares the link instead.
-  if (friend && !EMAIL_RE.test(friend)) throw new Error("Invalid friend email");
-  if (friend && normalizeEmail(email) === normalizeEmail(friend)) {
+  if (!EMAIL_RE.test(friend)) throw new Error("Invalid friend email");
+  if (normalizeEmail(email) === normalizeEmail(friend)) {
     throw claimError("self_referral", "Friend email matches own email");
   }
   if (!stickers.length) throw new Error("No stickers picked");

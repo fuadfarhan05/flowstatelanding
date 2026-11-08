@@ -761,19 +761,10 @@ body:has(.stk-page),
 }
 
 .stk-friend-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
   padding: 18px;
   border-radius: 16px;
   border: 1px solid rgba(255, 224, 102, 0.22);
   background: linear-gradient(180deg, rgba(255, 224, 102, 0.07), rgba(255, 224, 102, 0.02));
-}
-
-.stk-friend-heading {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }
 
 .stk-friend-panel .stk-help {
@@ -783,76 +774,6 @@ body:has(.stk-page),
 
 .stk-friend-panel input {
   background: rgba(0, 0, 0, 0.4);
-}
-
-.stk-sublabel {
-  color: #d6d7d9;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.stk-or {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--stk-faint);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.stk-or::before,
-.stk-or::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.stk-share-text {
-  margin: 0;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(0, 0, 0, 0.4);
-  color: #d6d7d9;
-  font-size: 14px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-.stk-share-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.stk-outline-btn {
-  flex: 1 1 140px;
-  min-height: 46px;
-  padding: 0 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 224, 102, 0.6);
-  background: rgba(255, 224, 102, 0.08);
-  color: var(--stk-gold);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.stk-outline-btn:hover {
-  background: rgba(255, 224, 102, 0.16);
-}
-
-.stk-share-status {
-  color: var(--stk-gold-light);
-  font-size: 13px;
-}
-
-.stk-share-status:empty {
-  display: none;
 }
 
 /* Step 3 */

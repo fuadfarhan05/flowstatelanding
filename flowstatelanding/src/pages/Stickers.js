@@ -10,14 +10,6 @@ import vslVideo from "../images/FlowStateVSLweb.mp4";
 // See google-apps-script/sticker-claims.gs for setup.
 const SHEET_ENDPOINT = process.env.REACT_APP_STICKER_SHEET_URL;
 
-// A fixed URL, so testing on localhost still copies the real link.
-const SHARE_HOST = "https://enteryourflowstate.app/";
-const SHARE_PATH = "stickers";
-const SHARE_URL = `${SHARE_HOST}${SHARE_PATH}`;
-const SHARE_MESSAGE =
-  "I just claimed free FlowState stickers for Black Friday! There are only 20 of each design, so grab yours before they're gone:";
-const SHARE_TEXT = `${SHARE_MESSAGE} ${SHARE_URL}`;
-
 const SIGNUP_URL = "https://www.withflowstate.app/signuppage";
 const HOME_URL = "https://www.withflowstate.app";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -49,7 +41,17 @@ const STICKERS = [
   },
 ];
 
-function validate({ first, email, friend, picked, shared }, step) {
+// Same rules as normalizeEmail in the Apps Script, so the page and the script
+// agree on which addresses are the same person.
+function normalizeEmail(value) {
+  const [local = "", domain = ""] = value.trim().toLowerCase().split("@");
+  const canonicalDomain = domain === "googlemail.com" ? "gmail.com" : domain;
+  let user = local.split("+")[0];
+  if (canonicalDomain === "gmail.com") user = user.replace(/\./g, "");
+  return `${user}@${canonicalDomain}`;
+}
+
+function validate({ first, email, friend, picked }, step) {
   const errors = {};
   const ownEmail = email.trim();
   const friendEmail = friend.trim();
@@ -64,11 +66,10 @@ function validate({ first, email, friend, picked, shared }, step) {
   }
   if (step !== 2) return errors;
 
-  if (!friendEmail) {
-    if (!shared) errors.friend = "Add a friend's email, or copy your link to share.";
-  } else if (!EMAIL_RE.test(friendEmail)) {
+  if (!friendEmail) errors.friend = "Add a friend's email.";
+  else if (!EMAIL_RE.test(friendEmail)) {
     errors.friend = "That email doesn't look right — check for typos.";
-  } else if (friendEmail.toLowerCase() === ownEmail.toLowerCase()) {
+  } else if (normalizeEmail(friendEmail) === normalizeEmail(ownEmail)) {
     errors.friend = "Use a friend's email, not your own.";
   }
   return errors;
@@ -312,7 +313,7 @@ function PreviewModal({ index, picked, remaining, onToggle, onMove, onClose }) {
   );
 }
 
-const EMPTY_FORM = { first: "", email: "", friend: "", picked: {}, shared: false };
+const EMPTY_FORM = { first: "", email: "", friend: "", picked: {} };
 
 function Stickers() {
   const [form, setForm] = useState(EMPTY_FORM);
@@ -323,10 +324,8 @@ function Stickers() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [remaining, setRemaining] = useState(null);
-  const [copyStatus, setCopyStatus] = useState("");
 
   const cardRef = useRef(null);
-  const shareTextRef = useRef(null);
   const revealErrorRef = useRef(false);
   const motion = useRef({
     angle: 200,
@@ -451,36 +450,6 @@ function Stickers() {
     if (!on && isSoldOut(remaining, sticker)) return;
     update({ picked: { ...form.picked, [sticker.id]: !on } });
     if (!on) showLidBack();
-  };
-
-  const markShared = () => {
-    setForm((current) => ({ ...current, shared: true }));
-    setErrors(({ friend, ...rest }) => rest);
-  };
-
-  const onCopyLink = async () => {
-    markShared();
-    try {
-      await navigator.clipboard.writeText(SHARE_TEXT);
-      setCopyStatus("copied");
-    } catch (error) {
-      // Clipboard access can be blocked, so leave the text ready to copy by hand.
-      const range = document.createRange();
-      range.selectNodeContents(shareTextRef.current);
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-      setCopyStatus("manual");
-    }
-  };
-
-  const onNativeShare = async () => {
-    try {
-      await navigator.share({ text: SHARE_MESSAGE, url: SHARE_URL });
-      markShared();
-    } catch (error) {
-      if (error.name !== "AbortError") onCopyLink();
-    }
   };
 
   const onContinue = (e) => {
@@ -742,74 +711,30 @@ function Stickers() {
                 />
               </div>
 
-              <div className="stk-friend-panel">
-                <div className="stk-friend-heading">
-                  <span className="stk-label">
-                    Invite a friend <span className="stk-star">*</span>
-                  </span>
-                  <span className="stk-help">
-                    Stickers are for everyone! Add a friend's email or share your
-                    link so they can pick one too.
-                  </span>
-                </div>
-
-                <label className="stk-field">
-                  <span className="stk-sublabel">Your friend's email</span>
-                  <input
-                    type="email"
-                    autoComplete="off"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    placeholder="friend@example.com"
-                    className={errors.friend ? "has-error" : ""}
-                    aria-invalid={!!errors.friend}
-                    value={form.friend}
-                    onChange={(e) => update({ friend: e.target.value })}
-                  />
-                </label>
-
-                <div className="stk-or" aria-hidden="true">
-                  or
-                </div>
-
-                <div className="stk-field">
-                  <span className="stk-sublabel">Share this message</span>
-                  <p ref={shareTextRef} className="stk-share-text">
-                    {SHARE_MESSAGE} {SHARE_HOST}
-                    <wbr />
-                    {SHARE_PATH}
-                  </p>
-                  <div className="stk-share-actions">
-                    <button
-                      type="button"
-                      className="stk-outline-btn"
-                      onClick={onCopyLink}
-                    >
-                      {copyStatus === "copied" ? "✓ Copied" : "Copy message & link"}
-                    </button>
-                    {typeof navigator.share === "function" && (
-                      <button
-                        type="button"
-                        className="stk-outline-btn"
-                        onClick={onNativeShare}
-                      >
-                        Share…
-                      </button>
-                    )}
-                  </div>
-                  <span role="status" className="stk-share-status">
-                    {copyStatus === "copied" &&
-                      "Now paste it in a text or group chat."}
-                    {copyStatus === "manual" &&
-                      "Your browser blocked copying. Copy the selected message above."}
-                  </span>
-                </div>
-
+              <label className="stk-field stk-friend-panel">
+                <span className="stk-label">
+                  A friend's email <span className="stk-star">*</span>
+                </span>
+                <span className="stk-help">
+                  Stickers are for everyone! Share a friend's email so they can
+                  pick one too.
+                </span>
+                <input
+                  type="email"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder="friend@example.com"
+                  className={errors.friend ? "has-error" : ""}
+                  aria-invalid={!!errors.friend}
+                  value={form.friend}
+                  onChange={(e) => update({ friend: e.target.value })}
+                />
                 {errors.friend && (
                   <span className="stk-error">{errors.friend}</span>
                 )}
-              </div>
+              </label>
 
               <div className="stk-actions">
                 <button
@@ -845,16 +770,9 @@ function Stickers() {
                 <h2>You're in, {firstName}!</h2>
                 <p>
                   We'll email <strong>{form.email.trim()}</strong> about your{" "}
-                  {pickedCount === 1 ? "sticker" : `${pickedCount} stickers`}
-                  {form.friend.trim() ? (
-                    <>
-                      {" "}
-                      — and invite <strong>{form.friend.trim()}</strong> to pick
-                      one too.
-                    </>
-                  ) : (
-                    ". Thanks for sharing the link with a friend!"
-                  )}
+                  {pickedCount === 1 ? "sticker" : `${pickedCount} stickers`} —
+                  and invite <strong>{form.friend.trim()}</strong> to pick one
+                  too.
                 </p>
               </div>
               <a href={SIGNUP_URL} className="stk-gold-btn">
