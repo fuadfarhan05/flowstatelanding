@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import "./landing.css";
 import "./product-reel/styles.css";
 import { Icon } from "./product-reel/core/Icon.jsx";
@@ -10,30 +11,71 @@ import UploadImg from "../images/resumetointerview.webp";
 import grade from "../images/grade.png";
 import logo from "../images/flowstatelogo.png";
 
+const COMING_SOON_URL = "/coming-soon";
 const SIGNUP_URL = "https://www.withflowstate.app/signuppage";
 const LOGIN_URL = "https://www.withflowstate.app/loginpage";
 const DEAL_ENDS = "2026-12-01T00:00:00";
 const SHOW_RIBBON = true;
 const SHOW_STICKY_BAR = true;
 
-const SEGMENTS = [
-  { text: "“Uh", type: "filler" },
-  { text: ", a challenge that I faced at my current job is ", type: "structure" },
-  { text: "um", type: "filler" },
-  { text: ". ", type: "normal" },
-  { text: "Pretty much", type: "filler" },
-  { text: ", so in ", type: "normal" },
-  { text: "the beginning of college there was this teacher which was the reason for getting this job", type: "drift" },
-  { text: " but ", type: "normal" },
-  { text: "uh", type: "filler" },
-  { text: " yeah so fast forward to now the challenge is ", type: "normal" },
-  { text: "like", type: "filler" },
-  { text: " I ", type: "normal" },
-  { text: "like", type: "filler" },
-  { text: " struggle with ", type: "normal" },
-  { text: "um", type: "filler" },
-  { text: " communication within the team”", type: "structure" },
+// ---- Hero "flow" animation data (cards + SVG lane paths) ----
+const RESUMES = [
+  "fuad_farhan_resume.pdf", "rayat_chowdhury_resume.pdf", "priya_patel_resume.pdf", "marcus_lee_cv.pdf",
+  "sofia_garcia_resume_final.pdf", "daniel_okafor_resume.pdf", "aisha_khan_resume.pdf", "jordan_kim_resume_2026.pdf",
+  "zidane_emt_resume.pdf", "wadood_resume_v3.pdf", "emily_chen_resume.pdf", "omar_haddad_resume.pdf",
+  "lucas_martin_cv.pdf", "nadia_rahman_resume.pdf", "ayman_ahsan_resume.pdf",
 ];
+const QUESTIONS = [
+  "Walk me through how you cut load time by 40%.", "What was your exact role on this project?",
+  "You led a team of 4 here — what went wrong first?", "How did you measure that result?",
+  "Why that stack and not something simpler?", "Which part of this bullet was you, not the team?",
+  "What would you do differently next time?", "Tell me about a challenge at your current job.",
+  "How did you handle pushback from your manager?", "What did this internship actually teach you?",
+  "Explain this project to someone non-technical.", "What's the hardest bug you fixed here?",
+  "Why did you leave this role?", "How did you prioritise with a tight deadline?",
+];
+
+const gradeBand = (v) =>
+  v < 65 ? ["rgb(220,60,60)", "Needs work"]
+  : v < 75 ? ["rgb(220,170,30)", "Fair"]
+  : v < 90 ? ["rgb(80,200,140)", "Good"]
+  : ["rgb(80,140,255)", "Excellent"];
+
+const scoreCard = (v) => {
+  const [ring, band] = gradeBand(v);
+  return { kind: "score", value: v, ring, band, wash: ring.replace("rgb", "rgba").replace(")", ",.18)") };
+};
+const statCard = (value, title, note, ink, rgb) => ({
+  kind: "stat", value, title, note, ink, wash: `rgba(${rgb},.16)`, edge: `rgba(${rgb},.4)`,
+});
+const qCard = (n) => ({ kind: "q", title: QUESTIONS[n % QUESTIONS.length] });
+
+const RIGHT = [
+  qCard(0), scoreCard(86), qCard(1), statCard("3", "Filler words", "−6 vs last", "#ffb45c", "255,180,92"),
+  qCard(2), statCard("142", "Words per minute", "on pace", "#75a8ff", "117,168,255"), qCard(3), scoreCard(93),
+  statCard("4/4", "STAR structure", "complete", "#50c88c", "80,200,140"), qCard(4), scoreCard(71),
+  statCard("1.2%", "Filler rate", "low", "#50c88c", "80,200,140"), qCard(5),
+  statCard("0", "Drifts", "stayed on topic", "#75a8ff", "117,168,255"), qCard(6),
+  statCard("12", "Filler words", "um ×7", "#ffb45c", "255,180,92"),
+];
+
+const LEFT_LANE_Y = [64, 162, 282, 378];
+const RIGHT_LANE_Y = [72, 176, 268, 372];
+
+const FLOW_PATHS = [
+  ...LEFT_LANE_Y.map((y) => `M -300 ${y} L 330 ${y} C 450 ${y} 440 220 532 220`),
+  ...RIGHT_LANE_Y.map((y) => `M 668 220 C 760 220 750 ${y} 870 ${y} L 1500 ${y}`),
+].map((d, i) => ({ d, dur: "2.2s", delay: (-((i * 0.83) % 2.2)).toFixed(2) + "s" }));
+
+const LEFT_CARDS = [];
+LEFT_LANE_Y.forEach((_, i) =>
+  [0, 1].forEach((k) => LEFT_CARDS.push({ lane: i, k, title: RESUMES[(i * 2 + k) % RESUMES.length] }))
+);
+
+const RIGHT_CARDS = [];
+RIGHT_LANE_Y.forEach((_, i) =>
+  [0, 1, 2].forEach((k) => RIGHT_CARDS.push({ lane: i, k, ...RIGHT[(i * 3 + k) % RIGHT.length] }))
+);
 
 const REVIEWS = [
   {
@@ -128,29 +170,108 @@ function Landing() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Teleprompter: scroll the duplicated transcript at 20px/s, loop seamlessly
-  const trackRef = useRef(null);
+  // Hero flow animation: responsive stage scale
+  const [windowWidth, setWindowWidth] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth : 1200
+  );
   useEffect(() => {
+    const onResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  const flowScale = useMemo(
+    () => Math.max(0.55, Math.min(1, (windowWidth / 1200) * 0.82)),
+    [windowWidth]
+  );
+  const flowH = Math.round(440 * flowScale);
+
+  // Hero flow animation: cards travel along pre-sampled arc-length paths (rAF, transform/opacity only)
+  const stageRef = useRef(null);
+  useEffect(() => {
+    const cub = (a, b, c, d, t) => {
+      const u = 1 - t;
+      return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d;
+    };
+    const line = (x0, y0, x1, y1) => (t) => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t];
+    const bez = (p) => (t) => [cub(p[0], p[2], p[4], p[6], t), cub(p[1], p[3], p[5], p[7], t)];
+    const sampler = (segs) => {
+      const pts = [];
+      let len = 0;
+      let prev = null;
+      segs.forEach((f) => {
+        for (let j = 0; j <= 80; j++) {
+          const [x, y] = f(j / 80);
+          if (prev) len += Math.hypot(x - prev[0], y - prev[1]);
+          pts.push({ x, y, l: len });
+          prev = [x, y];
+        }
+      });
+      return {
+        len,
+        at(d) {
+          let lo = 0;
+          let hi = pts.length - 1;
+          while (hi - lo > 1) {
+            const m = (lo + hi) >> 1;
+            if (pts[m].l < d) lo = m;
+            else hi = m;
+          }
+          const a = pts[lo];
+          const b = pts[hi];
+          const t = b.l === a.l ? 0 : (d - a.l) / (b.l - a.l);
+          return [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t];
+        },
+      };
+    };
+
+    const L = LEFT_LANE_Y.map((y) => sampler([line(-340, y, 330, y), bez([330, y, 450, y, 440, 220, 560, 220])]));
+    const R = RIGHT_LANE_Y.map((y) => sampler([bez([640, 220, 760, 220, 750, y, 870, y]), line(870, y, 2500, y)]));
+    const ease = (t) => t * t * (3 - 2 * t);
+    const clamp = (v) => Math.max(0, Math.min(1, v));
+    const SPEED = 78;
     const reduce =
       window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) return undefined;
-
-    let y = 0;
-    let last = performance.now();
+    const sizes = new WeakMap();
+    let els = [];
+    let lastScan = 0;
+    const t0 = performance.now();
     let raf;
-    const tick = (now) => {
-      const el = trackRef.current;
-      const dt = Math.min(64, now - last);
-      last = now;
-      if (el && el.firstElementChild) {
-        const h = el.firstElementChild.offsetHeight;
-        y += (20 * dt) / 1000;
-        if (h && y >= h) y -= h;
-        el.style.transform = `translateY(${-y}px)`;
+
+    const frame = (now) => {
+      const root = stageRef.current;
+      if (root && (now - lastScan > 1000 || !els.length)) {
+        els = [...root.querySelectorAll("[data-card]")];
+        lastScan = now;
+        els.forEach((el) => sizes.set(el, [el.offsetWidth, el.offsetHeight]));
       }
-      raf = requestAnimationFrame(tick);
+      const t = reduce ? 6 : (now - t0) / 1000;
+      els.forEach((el) => {
+        const side = el.dataset.card;
+        const lane = +el.dataset.lane;
+        const k = +el.dataset.k;
+        const path = (side === "L" ? L : R)[lane];
+        if (!path) return;
+        const span = side === "L" ? path.len : path.len * 0.78;
+        const d =
+          (t * SPEED + lane * 173 + (k * span) / (side === "R" ? 3 : 2) + (side === "R" ? 90 : 0)) % span;
+        const p = d / path.len;
+        const [x, y] = path.at(d);
+        let s, o;
+        if (side === "L") {
+          s = 1 - 0.9 * ease(clamp((p - 0.6) / 0.4));
+          o = clamp(p / 0.08) * (1 - ease(clamp((p - 0.86) / 0.14)));
+        } else {
+          s = 0.1 + 0.9 * ease(clamp(p / 0.24));
+          o = clamp(p / 0.06) * (1 - ease(clamp((p - 0.66) / 0.12)));
+        }
+        const [w, hgt] = sizes.get(el) || [240, 50];
+        el.style.transform = `translate3d(${(x - w / 2).toFixed(2)}px,${(y - hgt / 2).toFixed(2)}px,0) scale(${s.toFixed(4)})`;
+        el.style.opacity = o.toFixed(3);
+      });
+      if (!reduce) raf = requestAnimationFrame(frame);
     };
-    raf = requestAnimationFrame(tick);
+    raf = requestAnimationFrame(frame);
+    if (reduce) setTimeout(() => requestAnimationFrame(frame), 300);
     return () => cancelAnimationFrame(raf);
   }, []);
 
@@ -191,6 +312,7 @@ function Landing() {
 
   const [openFaq, setOpenFaq] = useState(0);
   const [expanded, setExpanded] = useState({});
+  const navigate = useNavigate();
 
   const marqueeItems = [...REVIEWS, ...REVIEWS, ...REVIEWS, ...REVIEWS];
   const cdBlocks = [
@@ -229,89 +351,155 @@ function Landing() {
             <a href={LOGIN_URL} className="bf-btn bf-btn-ghost">
               Log in
             </a>
-            <a href={SIGNUP_URL} className="bf-btn bf-btn-light">
-              Get started
-            </a>
+            <Link to={COMING_SOON_URL} className="bf-btn bf-btn-light">
+              Try it free
+            </Link>
           </div>
         </div>
       </header>
 
       <main id="top">
         <section className="bf-hero">
-          <div className="bf-hero-left">
-            <a href="#pricing" className="bf-hero-badge">
-              <span className="bf-hero-badge-pill">75% off</span>
-              Black Friday pricing is live
-            </a>
-            <h1 className="bf-hero-title">
-              Sound as qualified as your resume <span className="bf-gold">looks.</span>
-            </h1>
+          <div className="bf-hero-bg" aria-hidden="true" />
+          <div className="bf-hero-content">
+            <h1 className="bf-hero-title">Your first mock interview is free</h1>
             <p className="bf-hero-lead">
-              FlowState grills you on your own resume bullets, then scores how you said it —
-              every filler word, every ramble, every missing result. Practise until talking
-              about your work feels easy.
+              Upload your resume, answer out loud, and get scored instantly.
             </p>
-            <div className="bf-hero-ctas">
-              <a href={SIGNUP_URL} className="bf-btn bf-btn-gold bf-btn-lg">
-                Start your free trial <span>→</span>
-              </a>
-              <a href="#how" className="bf-btn bf-btn-outline bf-btn-lg">
-                See how it works
-              </a>
-            </div>
-            <div className="bf-trust-row">
-              <span>
-                <span className="bf-gold">✓</span> 3-day free trial
-              </span>
-              <span>
-                <span className="bf-gold">✓</span> Cancel anytime
-              </span>
-              <span>
-                <span className="bf-gold">✓</span> Secure checkout with Stripe
-              </span>
+            <div className="bf-hero-cta-wrap">
+              <Link to={COMING_SOON_URL} className="bf-btn bf-btn-blue">
+                Start free interview
+              </Link>
+              <div className="bf-hero-checks">
+                <span className="bf-hero-check">
+                  <span className="bf-check-dot">
+                    <svg
+                      width="11"
+                      height="11"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#fff"
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                  </span>
+                  No credit card required
+                </span>
+                <span className="bf-hero-check">
+                  <span className="bf-check-dot">
+                    <svg
+                      width="11"
+                      height="11"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#fff"
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                  </span>
+                  No sign-up required
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="bf-hero-right">
-            <div className="bf-transcript-glow" aria-hidden="true" />
-            <div className="bf-transcript-card">
-              <p className="bf-transcript-question">
-                "What's a challenge you faced at your current job, and how did you handle it?"
-              </p>
-              <div className="bf-transcript-window">
-                <div ref={trackRef} className="bf-transcript-track">
-                  {[0, 1].map((copy) => (
-                    <p className="bf-transcript-p" key={copy}>
-                      {SEGMENTS.map((seg, i) => (
-                        <span key={i} className={`bf-seg bf-seg--${seg.type}`}>
-                          {seg.text}
-                        </span>
-                      ))}
-                    </p>
-                  ))}
+          <div className="bf-flow-wrap" style={{ height: flowH }} aria-hidden="true">
+            <div
+              ref={stageRef}
+              className="bf-flow-stage"
+              style={{ transform: `translateX(-50%) scale(${flowScale})` }}
+            >
+              <svg width="1200" height="440" viewBox="0 0 1200 440" className="bf-flow-svg">
+                {FLOW_PATHS.flatMap((p, i) => [
+                  <path key={`bg-${i}`} d={p.d} fill="none" stroke="rgba(255,255,255,.09)" strokeWidth="1.5" />,
+                  <path
+                    key={`tail-${i}`}
+                    data-flow=""
+                    d={p.d}
+                    fill="none"
+                    stroke="#75a8ff"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    pathLength="1000"
+                    strokeDasharray="140 860"
+                    style={{ opacity: 0.45, animation: `fsDash ${p.dur} linear infinite`, animationDelay: p.delay }}
+                  />,
+                  <path
+                    key={`head-${i}`}
+                    data-flow=""
+                    d={p.d}
+                    fill="none"
+                    stroke="#BFD6FF"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    pathLength="1000"
+                    strokeDasharray="34 966"
+                    style={{ opacity: 1, animation: `fsDashHead ${p.dur} linear infinite`, animationDelay: p.delay }}
+                  />,
+                ])}
+              </svg>
+
+              {LEFT_CARDS.map((c, i) => (
+                <div key={`l-${i}`} data-card="L" data-lane={c.lane} data-k={c.k} className="bf-flow-card">
+                  <span className="bf-flow-card-icon bf-flow-card-icon--pdf">PDF</span>
+                  <span className="bf-flow-card-text">{c.title}</span>
                 </div>
+              ))}
+
+              {RIGHT_CARDS.map((c, i) => (
+                <div key={`r-${i}`} data-card="R" data-lane={c.lane} data-k={c.k} className="bf-flow-card">
+                  {c.kind === "q" && (
+                    <>
+                      <span className="bf-flow-card-icon bf-flow-card-icon--q">“</span>
+                      <span className="bf-flow-card-text">{c.title}</span>
+                    </>
+                  )}
+                  {c.kind === "score" && (
+                    <>
+                      <span
+                        className="bf-flow-card-icon bf-flow-card-icon--score"
+                        style={{ border: `2px solid ${c.ring}`, background: c.wash }}
+                      >
+                        {c.value}
+                      </span>
+                      <span className="bf-flow-card-score-text">
+                        <span className="bf-flow-card-text">Speech score</span>
+                        <span style={{ color: c.ring }}>{c.band}</span>
+                      </span>
+                    </>
+                  )}
+                  {c.kind === "stat" && (
+                    <>
+                      <span
+                        className="bf-flow-card-icon bf-flow-card-icon--stat"
+                        style={{ background: c.wash, border: `1px solid ${c.edge}`, color: c.ink }}
+                      >
+                        {c.value}
+                      </span>
+                      <span className="bf-flow-card-score-text">
+                        <span className="bf-flow-card-text">{c.title}</span>
+                        <span className="bf-flow-card-note">{c.note}</span>
+                      </span>
+                    </>
+                  )}
+                </div>
+              ))}
+
+              <div className="bf-flow-halo bf-flow-halo--1" />
+              <div className="bf-flow-halo bf-flow-halo--2" />
+              <div className="bf-flow-halo bf-flow-halo--3" />
+              <div className="bf-flow-halo bf-flow-halo--4" />
+              <div className="bf-flow-logo">
+                <img src={logo} alt="" />
               </div>
-              <div className="bf-transcript-stats">
-                <div className="bf-transcript-stat">
-                  <span className="bf-transcript-stat-label">Fillers</span>
-                  <span className="bf-transcript-stat-value bf-amber">9</span>
-                </div>
-                <div className="bf-transcript-stat">
-                  <span className="bf-transcript-stat-label">Pace</span>
-                  <span className="bf-transcript-stat-value">143 wpm</span>
-                </div>
-                <div className="bf-transcript-stat">
-                  <span className="bf-transcript-stat-label">Result stated</span>
-                  <span className="bf-transcript-stat-value bf-red-soft">No</span>
-                </div>
-              </div>
-            </div>
-            <div className="bf-score-chip">
-              <span className="bf-score-chip-value">82</span>
-              <span className="bf-score-chip-text">
-                <strong>Speech score</strong>
-                <span>Next: lead with the result</span>
-              </span>
             </div>
           </div>
         </section>
@@ -332,7 +520,7 @@ function Landing() {
           <div className="bf-section-head bf-section-head--center">
             <span className="bf-eyebrow">HOW IT WORKS</span>
             <h2 className="bf-h2">
-              You optimised your resume for a recruiter. Now you have to talk about it.
+              You optimised your resume for ATS. Now you have to talk about it.
             </h2>
           </div>
           <div className="bf-how-grid">
@@ -377,12 +565,14 @@ function Landing() {
         </section>
 
         <section id="drills" className="bf-section">
-          <div className="bf-section-head bf-section-head--center">
-            <span className="bf-eyebrow">FOCUS DRILLS</span>
-            <h2 className="bf-h2">Fix the habits interviewers notice.</h2>
-            <a href={SIGNUP_URL} className="bf-btn bf-btn-outline">
-              Try a speech drill today!
-            </a>
+          <div className="bf-section-head bf-section-head--split">
+            <div className="bf-section-head-text">
+              <span className="bf-eyebrow">FOCUS DRILLS</span>
+              <h2 className="bf-h2">Fix the habits interviewers notice.</h2>
+            </div>
+            <Link to={COMING_SOON_URL} className="bf-btn bf-btn-outline">
+              Try a drill free →
+            </Link>
           </div>
           <div className="bf-drills-grid">
             <FeatureCard
@@ -392,9 +582,7 @@ function Landing() {
               icon={<Icon name="message-square-dashed" size={20} />}
               visual={<FillerWordVisual />}
               cta="Start drill"
-              onClick={() => {
-                window.location.href = SIGNUP_URL;
-              }}
+              onClick={() => navigate(COMING_SOON_URL)}
             />
             <FeatureCard
               layout="tile"
@@ -404,9 +592,7 @@ function Landing() {
               icon={<Icon name="star" size={20} />}
               visual={<StarToFlowVisual />}
               cta="Start drill"
-              onClick={() => {
-                window.location.href = SIGNUP_URL;
-              }}
+              onClick={() => navigate(COMING_SOON_URL)}
             />
           </div>
         </section>
@@ -460,6 +646,7 @@ function Landing() {
         <section id="pricing" className="bf-section bf-section--center" ref={pricingRef}>
           <div className="bf-section-head bf-section-head--center">
             <span className="bf-eyebrow">BLACK FRIDAY PRICING</span>
+            <h2 className="bf-h2">A year of practice for less than one coffee a month.</h2>
             <div className="bf-cd-tiles">
               {cdBlocks.map((b) => (
                 <span className="bf-cd-tile" key={b.l}>

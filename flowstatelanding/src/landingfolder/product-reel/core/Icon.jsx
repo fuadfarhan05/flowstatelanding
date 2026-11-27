@@ -7,6 +7,8 @@ import {
   Star,
   ArrowRight,
   Plus,
+  X,
+  Check,
 } from "lucide-react";
 
 // FlowState's icon primitive, backed by lucide-react.
@@ -28,6 +30,8 @@ const ICONS = {
   star: Star,
   "arrow-right": ArrowRight,
   plus: Plus,
+  x: X,
+  check: Check,
 };
 
 export function Icon({ name, size = "1em", strokeWidth = 2, filled = false, label, style, ...rest }) {

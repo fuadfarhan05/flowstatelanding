@@ -1,8 +1,9 @@
 /** @OnlyCurrentDoc */
 
 /**
- * Saves claims from enteryourflowstate.app/stickers to this Google Sheet and
- * enforces the per-sticker limit and one claim per email.
+ * Saves claims from enteryourflowstate.app/stickers, and waitlist emails from
+ * the /coming-soon page, to this Google Sheet. Enforces the per-sticker limit
+ * and one claim per email for stickers; de-dupes waitlist emails.
  *
  * Setup:
  * 1. In the sheet, open Extensions > Apps Script and paste in this file.
@@ -15,7 +16,8 @@
  * edit > New version. That keeps the same URL.
  *
  * The sheet is the source of truth: deleting a row frees its stickers and lets
- * that email claim again.
+ * that email claim again. The waitlist lives on its own tab
+ * ("Coming Soon Waitlist"), created automatically on first signup.
  */
 
 var HEADERS = ["Submitted At", "First Name", "Email", "Friend Email", "Stickers"];
@@ -27,15 +29,21 @@ var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 var MAX_LENGTH = 254;
 var LOCK_WAIT_MS = 25000;
 
+var WAITLIST_SHEET_NAME = "Coming Soon Waitlist";
+var WAITLIST_HEADERS = ["Submitted At", "Email"];
+
 function doGet() {
   return respond({ ok: true, remaining: countRemaining(readClaims(getSheet())) });
 }
 
 function doPost(e) {
+  var body = JSON.parse(e.postData.contents);
+  if (body.form === "waitlist") return doWaitlistPost(body);
+
   var lock = LockService.getScriptLock();
   var locked = false;
   try {
-    var claim = parseClaim(JSON.parse(e.postData.contents));
+    var claim = parseClaim(body);
 
     // Checking and saving must happen as one step, or two people could both
     // take the last sticker.
@@ -86,8 +94,51 @@ function doPost(e) {
   }
 }
 
+function doWaitlistPost(body) {
+  var lock = LockService.getScriptLock();
+  var locked = false;
+  try {
+    var email = cleanText(body.email);
+    if (!EMAIL_RE.test(email)) throw new Error("Invalid email");
+
+    lock.waitLock(LOCK_WAIT_MS);
+    locked = true;
+
+    var sheet = getWaitlistSheet();
+    var lastRow = sheet.getLastRow();
+    var rows = lastRow < 2 ? [] : sheet.getRange(2, 1, lastRow - 1, WAITLIST_HEADERS.length).getValues();
+    var claimKey = normalizeEmail(email);
+    var alreadySubscribed = rows.some(function (row) {
+      return normalizeEmail(row[1]) === claimKey;
+    });
+    if (alreadySubscribed) {
+      return respond({ ok: false, code: "already_subscribed" });
+    }
+
+    if (lastRow === 0) sheet.appendRow(WAITLIST_HEADERS);
+    sheet.appendRow([new Date(), escapeCell(email)]);
+    SpreadsheetApp.flush();
+    return respond({ ok: true });
+  } catch (error) {
+    console.error(error);
+    return respond({
+      ok: false,
+      code: error.code || "error",
+      error: "Invalid or unsaved email",
+    });
+  } finally {
+    if (locked) lock.releaseLock();
+  }
+}
+
 function getSheet() {
   return SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+}
+
+function getWaitlistSheet() {
+  var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = spreadsheet.getSheetByName(WAITLIST_SHEET_NAME);
+  return sheet || spreadsheet.insertSheet(WAITLIST_SHEET_NAME);
 }
 
 // Claim rows, without the header row.
