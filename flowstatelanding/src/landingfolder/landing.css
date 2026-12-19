@@ -1,6 +1,6 @@
 /* ===========================================================
-   FlowState — Black Friday Landing Page
-   Theme: black + gold, Raleway only.
+   FlowState — Landing Page
+   Theme: black + light blue, Raleway only.
    =========================================================== */
 
 .bf-page {
@@ -180,22 +180,6 @@
 
 .bf-page a.bf-ribbon:hover {
   color: #000;
-}
-
-.bf-ribbon-tag {
-  font-weight: 800;
-  letter-spacing: 0.02em;
-}
-
-.bf-ribbon-countdown {
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  white-space: nowrap;
-  background: #000;
-  color: #fff;
-  padding: 3px 9px;
-  border-radius: 6px;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 .bf-ribbon-cta {
@@ -890,38 +874,6 @@
 }
 
 /* ===== Pricing ===== */
-.bf-cd-tiles {
-  display: flex;
-  gap: 8px;
-}
-
-.bf-cd-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  min-width: 64px;
-  padding: 10px 8px;
-  border-radius: 12px;
-  border: 1px solid rgba(117, 168, 255, 0.3);
-  background: linear-gradient(180deg, #0c1326, #040609);
-  box-shadow: inset 0 1px 0 rgba(214, 232, 255, 0.25), inset 0 -1px 0 rgba(0, 0, 0, 0.6),
-    0 10px 24px -10px rgba(117, 168, 255, 0.35);
-}
-
-.bf-cd-tile-value {
-  font-variant-numeric: tabular-nums;
-  font-size: 26px;
-  color: var(--gold);
-  font-weight: 600;
-}
-
-.bf-cd-tile-label {
-  font-size: 11px;
-  color: var(--text-dim);
-  text-transform: uppercase;
-}
-
 .bf-pricing-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));

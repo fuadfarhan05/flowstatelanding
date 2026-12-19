@@ -14,7 +14,6 @@ import logo from "../images/flowstatelogo.png";
 const COMING_SOON_URL = "/coming-soon";
 const SIGNUP_URL = "https://www.withflowstate.app/signuppage";
 const LOGIN_URL = "https://www.withflowstate.app/loginpage";
-const DEAL_ENDS = "2026-12-01T00:00:00";
 const SHOW_RIBBON = true;
 const SHOW_STICKY_BAR = true;
 
@@ -111,7 +110,7 @@ const FAQS = [
   ["What kinds of interviews does it cover?", "Three styles: modern interviews, resume grill interviews and curveball interviews."],
   ["Do I need a partner?", "No. FlowState is your interviewer, so you can practise any time, alone."],
   ["Is there a free trial?", "Yes — every plan starts with a 3-day free trial and you can cancel anytime."],
-  ["How long does the Black Friday price last?", "The 75% off yearly price is available until the countdown ends. Your $27/year rate applies to your first year."],
+  ["How long does the 75% off price last?", "It's a limited-time launch price for new members. Your $27/year rate applies to your first year."],
 ];
 
 const FEATURES = [
@@ -128,38 +127,7 @@ const GRILL_QUESTIONS = [
   "Why that stack and not something simpler?",
 ];
 
-const pad = (n) => String(n).padStart(2, "0");
-
-function useCountdown(target) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
-
-  const targetMs = useMemo(() => new Date(target).getTime(), [target]);
-
-  return useMemo(() => {
-    const diff = Math.max(0, (Number.isNaN(targetMs) ? 0 : targetMs) - now);
-    const sec = Math.floor(diff / 1000);
-    return {
-      d: pad(Math.floor(sec / 86400)),
-      h: pad(Math.floor(sec / 3600) % 24),
-      m: pad(Math.floor(sec / 60) % 60),
-      s: pad(sec % 60),
-    };
-  }, [now, targetMs]);
-}
-
 function Landing() {
-  const cd = useCountdown(DEAL_ENDS);
-
-  const dealEndLabel = useMemo(() => {
-    const end = new Date(DEAL_ENDS);
-    return Number.isNaN(end.getTime())
-      ? "soon"
-      : end.toLocaleDateString("en-US", { month: "long", day: "numeric" });
-  }, []);
 
   // Floating deal bar appears once the hero has scrolled out of view
   const [scrolled, setScrolled] = useState(false);
@@ -315,22 +283,12 @@ function Landing() {
   const navigate = useNavigate();
 
   const marqueeItems = [...REVIEWS, ...REVIEWS, ...REVIEWS, ...REVIEWS];
-  const cdBlocks = [
-    { v: cd.d, l: "days" },
-    { v: cd.h, l: "hours" },
-    { v: cd.m, l: "mins" },
-    { v: cd.s, l: "secs" },
-  ];
 
   return (
     <div className="bf-page">
       {SHOW_RIBBON && (
         <a href="#pricing" className="bf-ribbon">
-          <span className="bf-ribbon-tag">BLACK FRIDAY</span>
           <span>Yearly plan 75% off — $27 instead of $108</span>
-          <span className="bf-ribbon-countdown">
-            {cd.d}d {cd.h}h {cd.m}m {cd.s}s
-          </span>
           <span className="bf-ribbon-cta">Claim deal →</span>
         </a>
       )}
@@ -645,16 +603,8 @@ function Landing() {
 
         <section id="pricing" className="bf-section bf-section--center" ref={pricingRef}>
           <div className="bf-section-head bf-section-head--center">
-            <span className="bf-eyebrow">BLACK FRIDAY PRICING</span>
+            <span className="bf-eyebrow">LIMITED TIME PRICING</span>
             <h2 className="bf-h2">A year of practice for less than one coffee a month.</h2>
-            <div className="bf-cd-tiles">
-              {cdBlocks.map((b) => (
-                <span className="bf-cd-tile" key={b.l}>
-                  <span className="bf-cd-tile-value">{b.v}</span>
-                  <span className="bf-cd-tile-label">{b.l}</span>
-                </span>
-              ))}
-            </div>
           </div>
 
           <div className="bf-pricing-grid">
@@ -666,7 +616,7 @@ function Landing() {
                   <span className="bf-price-now">$4</span>
                   <span className="bf-price-period">/month</span>
                 </span>
-                <span className="bf-price-note">Black Friday price · 3-day free trial · cancel anytime</span>
+                <span className="bf-price-note">3-day free trial · cancel anytime</span>
               </div>
               <ul className="bf-price-features">
                 {FEATURES.map((f) => (
@@ -682,7 +632,7 @@ function Landing() {
             </div>
 
             <div className="bf-price-card bf-price-card--yearly">
-              <span className="bf-price-badge">BLACK FRIDAY · 75% OFF</span>
+              <span className="bf-price-badge">75% OFF</span>
               <div className="bf-price-head">
                 <span className="bf-price-plan bf-price-plan--gold">Yearly</span>
                 <span className="bf-price-row">
@@ -708,7 +658,7 @@ function Landing() {
             </div>
           </div>
           <p className="bf-pricing-footnote">
-            Secure checkout with Stripe · Cancel anytime · Deal ends {dealEndLabel}
+            Secure checkout with Stripe · Cancel anytime
           </p>
         </section>
 
@@ -737,13 +687,7 @@ function Landing() {
         <section className="bf-section">
           <div className="bf-final-cta">
             <h2>Your next interview is coming. Walk in ready.</h2>
-            <p>
-              $27 for the whole year. Black Friday ends in{" "}
-              <strong>
-                {cd.d}d {cd.h}h {cd.m}m
-              </strong>
-              .
-            </p>
+            <p>$27 for the whole year. 3-day free trial, cancel anytime.</p>
             <a href={SIGNUP_URL} className="bf-btn bf-btn-dark bf-btn-lg">
               Start your free trial →
             </a>
@@ -771,7 +715,7 @@ function Landing() {
       {SHOW_STICKY_BAR && scrolled && (
         <div className="bf-sticky-bar">
           <span>
-            <strong className="bf-gold">75% off</strong> yearly · {cd.d}d {cd.h}h {cd.m}m
+            <strong className="bf-gold">75% off</strong> yearly
           </span>
           <a href={SIGNUP_URL} className="bf-btn bf-btn-gold">
             Claim deal
