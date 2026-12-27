@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
 import "./landing.css";
 import "./product-reel/styles.css";
 import { Icon } from "./product-reel/core/Icon.jsx";
@@ -11,7 +10,7 @@ import UploadImg from "../images/resumetointerview.webp";
 import grade from "../images/grade.png";
 import logo from "../images/flowstatelogo.png";
 
-const COMING_SOON_URL = "/coming-soon";
+const FREE_TRIAL_URL = "https://app.enteryourflowstate.app/trial";
 const SIGNUP_URL = "https://www.withflowstate.app/signuppage";
 const LOGIN_URL = "https://www.withflowstate.app/loginpage";
 const SHOW_RIBBON = true;
@@ -280,7 +279,6 @@ function Landing() {
 
   const [openFaq, setOpenFaq] = useState(0);
   const [expanded, setExpanded] = useState({});
-  const navigate = useNavigate();
 
   const marqueeItems = [...REVIEWS, ...REVIEWS, ...REVIEWS, ...REVIEWS];
 
@@ -309,9 +307,9 @@ function Landing() {
             <a href={LOGIN_URL} className="bf-btn bf-btn-ghost">
               Log in
             </a>
-            <Link to={COMING_SOON_URL} className="bf-btn bf-btn-light">
+            <a href={FREE_TRIAL_URL} className="bf-btn bf-btn-light">
               Try it free
-            </Link>
+            </a>
           </div>
         </div>
       </header>
@@ -325,9 +323,9 @@ function Landing() {
               Upload your resume, answer out loud, and get scored instantly.
             </p>
             <div className="bf-hero-cta-wrap">
-              <Link to={COMING_SOON_URL} className="bf-btn bf-btn-blue">
+              <a href={FREE_TRIAL_URL} className="bf-btn bf-btn-blue">
                 Start free interview
-              </Link>
+              </a>
               <div className="bf-hero-checks">
                 <span className="bf-hero-check">
                   <span className="bf-check-dot">
@@ -475,10 +473,10 @@ function Landing() {
         </section>
 
         <section id="how" className="bf-section">
-          <div className="bf-section-head bf-section-head--center">
-            <span className="bf-eyebrow">HOW IT WORKS</span>
-            <h2 className="bf-h2">
-              You optimised your resume for ATS. Now you have to talk about it.
+          <div className="bf-section-head bf-section-head--center bf-section-head--wide">
+            <h2 className="bf-h2 bf-h2--small">
+              <span>You optimised your resume for ATS.</span>{" "}
+              <span>Now you have to talk about it.</span>
             </h2>
           </div>
           <div className="bf-how-grid">
@@ -524,13 +522,12 @@ function Landing() {
 
         <section id="drills" className="bf-section">
           <div className="bf-section-head bf-section-head--split">
-            <div className="bf-section-head-text">
-              <span className="bf-eyebrow">FOCUS DRILLS</span>
-              <h2 className="bf-h2">Fix the habits interviewers notice.</h2>
+            <div className="bf-section-head-text bf-section-head--wide">
+              <h2 className="bf-h2 bf-h2--small">Fix the habits interviewers notice.</h2>
             </div>
-            <Link to={COMING_SOON_URL} className="bf-btn bf-btn-outline">
+            <a href={FREE_TRIAL_URL} className="bf-btn bf-btn-gold">
               Try a drill free →
-            </Link>
+            </a>
           </div>
           <div className="bf-drills-grid">
             <FeatureCard
@@ -540,7 +537,7 @@ function Landing() {
               icon={<Icon name="message-square-dashed" size={20} />}
               visual={<FillerWordVisual />}
               cta="Start drill"
-              onClick={() => navigate(COMING_SOON_URL)}
+              onClick={() => { window.location.href = FREE_TRIAL_URL; }}
             />
             <FeatureCard
               layout="tile"
@@ -550,7 +547,7 @@ function Landing() {
               icon={<Icon name="star" size={20} />}
               visual={<StarToFlowVisual />}
               cta="Start drill"
-              onClick={() => navigate(COMING_SOON_URL)}
+              onClick={() => { window.location.href = FREE_TRIAL_URL; }}
             />
           </div>
         </section>
@@ -558,7 +555,6 @@ function Landing() {
         <section className="bf-section">
           <div className="bf-section-head bf-section-head--center">
             <span className="bf-eyebrow">THEY GOT THE OFFER</span>
-            <h2 className="bf-h2">From sales floors to ambulances.</h2>
           </div>
           <div className="bf-testimonials-grid">
             {REVIEWS.map((t, i) => {
